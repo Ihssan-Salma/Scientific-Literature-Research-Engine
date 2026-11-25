@@ -1,0 +1,8 @@
+# Data and computed embeddings: too big for GitHub, keep them local
+dataset_BE2/
+embeddings/
+__MACOSX/
+
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
