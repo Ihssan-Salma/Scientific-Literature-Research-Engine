@@ -1,73 +1,38 @@
 # Scientific Literature Research Engine
 
-Projet de BE (MOD 7.2, Introduction à la science des données) : un **moteur de recherche** qui, pour un article donné (la *requête*), retrouve parmi ~30 candidats les **5 articles qu'il cite** et écarte les autres.
+BE de MOD 7.2 (Introduction à la science des données), par Abderrazak Khalil et Salma Ihssan.
 
-Tout le travail est dans le notebook [`BE_CS2.ipynb`](BE_CS2.ipynb).
+Pour un article donné (la requête), il faut retrouver, parmi une trentaine de candidats, ceux qu'il cite. Tout le travail est dans le notebook [`BE_CS2.ipynb`](BE_CS2.ipynb), qu'on a écrit comme un récit : ce qu'on a compris, ce qu'on a essayé, ce qui a marché ou pas.
 
-## Les données
+## Notre démarche
 
-Les données ne sont **pas** dans le dépôt (trop volumineuses). Il faut placer ces fichiers dans un dossier `dataset_BE2/` :
+1. **On a commencé par regarder les données.** 25 657 articles, 1 000 requêtes dont 700 étiquetées, et environ 5 candidats pertinents sur 30 par requête. Une requête n'a que son titre, alors qu'un article a aussi un texte.
+2. **Un constat nous a fait changer de route.** Une référence de la requête qui est dans le corpus est toujours un candidat pertinent. On a suivi ce fil : les références seules, puis le `cited_by` du candidat, puis un saut par un article intermédiaire (la requête cite A, A cite le candidat). Ces règles font 99,94 % sur Kaggle, mais elles ne lisent pas une seule ligne de texte.
+3. **On s'est donc demandé ce que vaut un moteur qui ne lit que le texte.** D'abord une approche creuse (compter les mots en commun), puis un modèle de langue (MiniLM). Entre les deux, une petite démo faite main nous a aidés à comprendre comment un embedding apprend que deux mots sont proches.
+4. **On a ajouté la structure, sans toucher à la réponse.** Avec le graphe des citations du corpus, sans les références de la requête, on fait la moyenne entre le vecteur d'un article et ceux des articles qui le citent. C'est notre meilleur moteur.
+5. **Pour aller plus loin**, on a regardé de quoi parle le corpus avec un LDA, et essayé un cross-encoder, inspiré de l'attention des Transformers, pour que la requête et le candidat « se regardent ».
 
-| Fichier | Contenu |
-|---|---|
-| `corpus.jsonl` | 25 657 articles (titre, résumé, auteurs, année, références, citations) |
-| `queries.jsonl` | 1 000 requêtes (titre et métadonnées) |
-| `valid.tsv` | 700 requêtes avec leurs ~30 candidats, étiquetés 1 (cité) ou 0 (tiré au hasard) |
+## Résultats
 
-## Ce qui a été fait
+Sur les 700 requêtes de `valid.tsv` :
 
-### 1. Exploration des données (EDA)
-- 70 375 auteurs distincts dans le corpus, années de 1935 à 2019.
-- 20 950 paires requête/candidat dans `valid.tsv`, dont **16,5 % de positifs** : les classes sont déséquilibrées, d'où l'usage de précision, rappel, F1 et AUC plutôt que de l'accuracy.
-- Les requêtes ne sont **pas** dans le corpus : on ne dispose que de leur titre.
-- 66 % des positifs figurent dans les `references` de la requête (et 0 % des négatifs). Cette liste est presque la réponse, donc on **ne l'utilise pas** comme signal.
-- Les positifs d'une même requête sont souvent liés entre eux par des citations, alors que les négatifs ne le sont jamais : un signal possible pour l'approche par graphe.
+| Approche | F1@5 | Kaggle |
+|---|---|---|
+| Règles sur les citations | 0,998 (F1) | **99,94 %** |
+| Références de la requête seules | 0,752 (F1) | 82,82 % |
+| Creux (TF-IDF + stemming) | 0,539 | pas encore soumis |
+| Thèmes LDA | 0,505 | pas encore soumis |
+| Dense (MiniLM) | 0,815 | pas encore soumis |
+| **Dense + voisins (articles qui citent)** | **0,889** | pas encore soumis |
+| Cross-encoder affiné + dense | 0,839 (sur 200 requêtes) | pas encore soumis |
 
-### 2. Évaluation
-Pour chaque requête, on trie ses candidats par cosinus et on compare avec les étiquettes. Métriques : **précision@5, rappel@5, F1@5** (sur les 5 premiers résultats) et **AUC**. Le critère de choix est le F1@5. Les résultats sont des moyennes sur les 700 requêtes.
+## Ce qu'on retient
 
-### 3. Approche creuse (sparse)
-On part d'un `CountVectorizer` par défaut sur les titres, puis on améliore **une étape à la fois** : on garde la meilleure option, et la suivante part de là.
+- **Les citations fournies avec les requêtes contiennent presque la réponse.** C'est pour ça que les règles sont si fortes, et qu'on ne les a jamais utilisées dans nos moteurs.
+- **Pour le texte, le sens compte plus que les mots.** Le creux bute sur les synonymes et les homonymes, le dense les gère beaucoup mieux.
+- **La structure aide, à condition de bien choisir les voisins** : les articles qui citent apportent beaucoup, les références presque rien.
+- **Ce sur quoi un modèle a appris compte plus que sa forme.** MiniLM, qui a vu des paires d'articles qui se citent, bat un cross-encoder qui a appris autre chose.
 
-| Étape | Option retenue | F1@5 | AUC |
-|---|---|---|---|
-| 0. Point de départ | CountVectorizer par défaut | 0,462 | 0,717 |
-| 1. Mots-outils | supprimés | 0,502 | 0,720 |
-| 2. Mots rares (`min_df`) | aucun gain, on garde | 0,502 | 0,720 |
-| 3. Mots fréquents (`max_df`) | aucun gain, on garde | 0,502 | 0,720 |
-| 4. Taille du vocabulaire | aucun gain, on garde tout | 0,502 | 0,720 |
-| 5. Pondération | TF-IDF | 0,506 | 0,723 |
-| 6. Racines | stemming de Porter | **0,539** | **0,747** |
+## Relancer le notebook
 
-Le stemming fait mieux que la lemmatisation WordNet (0,527). Seuls les mots-outils, l'IDF et le stemming ont aidé : réduire le vocabulaire fait perdre les mots rares et précis.
-
-### 4. Approche dense
-Embeddings des titres avec `all-MiniLM-L6-v2` (sentence-transformers), calculés **une seule fois** (environ 4 minutes sur CPU) et sauvegardés dans `embeddings/`. Le score est le cosinus entre vecteurs normalisés.
-
-### 5. Comparaison
-
-| Méthode | Précision@5 | Rappel@5 | F1@5 | AUC |
-|---|---|---|---|---|
-| Creux, par défaut | 0,459 | 0,466 | 0,462 | 0,717 |
-| Creux, meilleur (TF-IDF + Porter) | 0,536 | 0,544 | 0,539 | 0,747 |
-| **Dense (MiniLM)** | **0,810** | **0,822** | **0,815** | **0,959** |
-
-Le dense gagne environ 0,28 de F1@5 sur le meilleur creux : il rapproche des textes de sens proche même sans mot commun (par exemple une antenne microfluidique et des articles sur l'électro-mouillage).
-
-Précautions : un seul modèle, sur les titres seulement, sans réglage ; et les négatifs sont tirés au hasard, donc plutôt faciles à écarter.
-
-## Ce qui reste à faire
-- Section 6 : modèles thématiques (LDA, NMF), exploratoire.
-- Sections 7 et 8 : graphe de citations et représentations enrichies par les voisins.
-- Tester d'autres encodeurs, et combiner creux et dense.
-
-## Lancer le notebook
-
-```
-pip install numpy pandas scikit-learn matplotlib networkx nltk sentence-transformers
-```
-
-1. Placer les données dans `dataset_BE2/`.
-2. Lancer les cellules **dans l'ordre** : chacune utilise des variables créées plus haut.
-3. La cellule des embeddings ne recalcule rien si `embeddings/doc_emb.npy` et `embeddings/query_emb.npy` existent déjà. Pour changer de modèle, supprimer ces fichiers.
-4. Le stemming et la lemmatisation utilisent `nltk` ; le dictionnaire WordNet est téléchargé au premier lancement s'il manque.
+Les fichiers de données vont dans `dataset_be2/`, puis on exécute le notebook dans l'ordre. Les embeddings MiniLM sont calculés une seule fois puis gardés dans `embeddings/`. Ce dossier n'est pas sur GitHub, comme les données, parce qu'il est trop gros. Le cross-encoder de la partie 11 a été entraîné à part : le notebook relit ses scores au lieu de le réentraîner. Les soumissions sont écrites dans `submissions/`.
