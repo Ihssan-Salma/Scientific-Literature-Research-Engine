@@ -1,4 +1,4 @@
-# Data and computed embeddings: too big for GitHub, keep them local
+# Données et embeddings calculés : trop gros pour GitHub, on les garde en local
 dataset_BE2/
 embeddings/
 __MACOSX/
@@ -6,3 +6,6 @@ __MACOSX/
 # Python / Jupyter
 __pycache__/
 .ipynb_checkpoints/
+
+# Dossier local (scripts et scores annexes), pas pour GitHub
+colab/
