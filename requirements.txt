@@ -1,0 +1,20 @@
+# Calcul et données
+numpy
+pandas
+scipy
+scikit-learn
+networkx
+matplotlib
+
+# Texte
+nltk
+
+# Embeddings et cross-encoder (parties 5 et 11)
+torch
+transformers
+sentence-transformers
+
+# Notebook
+ipykernel
+ipython
+jinja2

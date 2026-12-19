@@ -14,17 +14,17 @@ Pour un article donné (la requête), il faut retrouver, parmi une trentaine de 
 
 ## Résultats
 
-Sur les 700 requêtes de `valid.tsv` :
+Le F1@5 est mesuré sur les 700 requêtes de `valid.tsv`, le score Kaggle sur les 300 requêtes de test :
 
 | Approche | F1@5 | Kaggle |
 |---|---|---|
 | Règles sur les citations | 0,998 (F1) | **99,94 %** |
 | Références de la requête seules | 0,752 (F1) | 82,82 % |
-| Creux (TF-IDF + stemming) | 0,539 | pas encore soumis |
-| Thèmes LDA | 0,505 | pas encore soumis |
-| Dense (MiniLM) | 0,815 | pas encore soumis |
-| **Dense + voisins (articles qui citent)** | **0,889** | pas encore soumis |
-| Cross-encoder affiné + dense | 0,839 (sur 200 requêtes) | pas encore soumis |
+| Creux (TF-IDF + stemming) | 0,539 | 73,60 % |
+| Thèmes LDA | 0,505 | 70,80 % |
+| Dense (MiniLM) | 0,815 | 89,22 % |
+| **Dense + voisins (articles qui citent)** | **0,889** | **94,06 %** |
+| Cross-encoder affiné + dense | 0,839 (sur 200 requêtes) | 90,48 % |
 
 ## Ce qu'on retient
 
@@ -34,5 +34,11 @@ Sur les 700 requêtes de `valid.tsv` :
 - **Ce sur quoi un modèle a appris compte plus que sa forme.** MiniLM, qui a vu des paires d'articles qui se citent, bat un cross-encoder qui a appris autre chose.
 
 ## Relancer le notebook
+
+Installer les dépendances (Python 3.12) :
+
+```bash
+pip install -r requirements.txt
+```
 
 Les fichiers de données vont dans `dataset_be2/`, puis on exécute le notebook dans l'ordre. Les embeddings MiniLM sont calculés une seule fois puis gardés dans `embeddings/`. Ce dossier n'est pas sur GitHub, comme les données, parce qu'il est trop gros. Le cross-encoder de la partie 11 a été entraîné à part : le notebook relit ses scores au lieu de le réentraîner. Les soumissions sont écrites dans `submissions/`.
