@@ -21,10 +21,10 @@ Le F1@5 est mesuré sur les 700 requêtes de `valid.tsv`, le score Kaggle sur le
 | Règles sur les citations | 0,998 (F1) | **99,94 %** |
 | Références de la requête seules | 0,752 (F1) | 82,82 % |
 | Creux (TF-IDF + stemming) | 0,539 | 73,60 % |
-| Thèmes LDA | 0,505 | 70,80 % |
+| Thèmes LDA | 0,499 | 70,80 % |
 | Dense (MiniLM) | 0,815 | 89,22 % |
 | **Dense + voisins (articles qui citent)** | **0,889** | **94,06 %** |
-| Cross-encoder affiné + dense | 0,839 (sur 200 requêtes) | 90,48 % |
+| Cross-encoder affiné + dense | 0,841 (sur 200 requêtes) | 90,48 % |
 
 ## Ce qu'on retient
 
